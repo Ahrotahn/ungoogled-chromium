@@ -224,14 +224,19 @@ def clone(args): # pylint: disable=too-many-branches, too-many-locals, too-many-
         check=True)
 
     get_logger().info('Generating: last_commit_position.h')
-    run([sys.executable, str(gnpath / 'build' / 'gen.py')], check=True)
+    # Call this directly since the script attempts to download tooling for things we don't need
+    sys.path.append(str(gnpath / 'build'))
+    from target import Platform
+    from gen import GenerateLastCommitPosition
+    (gnpath / 'out').mkdir(exist_ok=True)
+    lcp_path = str(gnpath / 'out' / 'last_commit_position.h')
+    GenerateLastCommitPosition(Platform(None), lcp_path, False)
     for item in gnpath.iterdir():
         if not item.is_dir():
             copy(item, args.output / 'tools' / 'gn')
         elif item.name not in ('.git', 'out'):
             copytree(item, args.output / 'tools' / 'gn' / item.name)
-    move(str(gnpath / 'out' / 'last_commit_position.h'),
-         str(args.output / 'tools' / 'gn' / 'bootstrap'))
+    move(lcp_path, str(args.output / 'tools' / 'gn' / 'bootstrap'))
 
     get_logger().info('Removing unneeded files')
     for path in sorted(args.output.rglob('*'), key=lambda l: len(str(l)), reverse=True):
